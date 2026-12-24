@@ -20,7 +20,7 @@ const bar = (a, b, r, color, sides = 6) => { const A = new THREE.Vector3(...a), 
 
 /* ---------- models ---------- */
 const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const nap = ms => new Promise(r => setTimeout(r, ms));
-const files = new Map(), pull = name => { let p = files.get(name); if (!p) { p = (async () => { for (let k = 1; ; k++) try { const r = await fetch(`models/${name}.glb`); if (!r.ok) throw new Error(name + ' ' + r.status); return await r.arrayBuffer(); } catch (e) { if (k > 3) throw e; await nap(350 * k * k); } })(); p.catch(() => {}); files.set(name, p); } return p; };
+const files = new Map(), pull = name => { let p = files.get(name); if (!p) { p = (async () => { for (let k = 1; ; k++) try { const early = window.glb?.[name]; if (early) delete window.glb[name]; const r = await (early || fetch(`models/${name}.glb`)); if (!r.ok) throw new Error(name + ' ' + r.status); return await r.arrayBuffer(); } catch (e) { if (k > 3) throw e; await nap(350 * k * k); } })(); p.catch(() => {}); files.set(name, p); } return p; };
 export const ahead = names => names.forEach(pull); // everything comes down side by side, while the street is being built
 export async function fetchModel(name) { const b = await pull(name); files.delete(name); return L.parseAsync(b, 'models/'); }
 // a paper lantern is a soft ball, not a point: right beside it the light stops growing, so nobody's face burns out

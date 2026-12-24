@@ -49,27 +49,34 @@ const TALL = { student: 1.5, office: 1.62, grandma: 1.46, traveller: 1.74, kid: 
 const NECK = { student: .63, office: .599, grandma: .5945, traveller: .664, kid: .594, vendor: .602, builder: .5916, teen: .5886, uncle: .668, girl: .62 }; // share of the height where the shirt ends
 export const FRAMES = 32, CLIPS = ['stand', 'march', 'cheer'];
 
+// half floats by table, the same sums as three's own toHalfFloat but without a call for every number
+const HALF = new Uint16Array(512), SHIFT = new Uint8Array(512); for (let i = 0; i < 256; i++) { const e = i - 127, [b, s] = e < -27 ? [0, 24] : e < -14 ? [0x400 >> (-e - 14), -e - 1] : e <= 15 ? [(e + 15) << 10, 13] : e < 128 ? [0x7c00, 24] : [0x7c00, 13]; HALF[i] = b; HALF[i | 256] = b | 0x8000; SHIFT[i] = SHIFT[i | 256] = s; }
+
 // Plays every move once, and writes down where each point of the figure is. The graphics card plays it back for the whole crowd.
 export async function record(model, name, variant, rest = () => new Promise(r => setTimeout(r))) {
   let src; model.traverse(o => { if (o.isSkinnedMesh && !src) src = o; }); if (!src) throw new Error('no rig: ' + name);
   const box = new THREE.Box3().setFromObject(model, true), tall = TALL[name], k = tall / (box.max.y - box.min.y), holder = new THREE.Group(); holder.add(model);
   model.position.y -= box.min.y; model.position.x -= (box.min.x + box.max.x) / 2; model.updateMatrixWorld(true); holder.scale.setScalar(k); holder.updateMatrixWorld(true);
   const rig = new Rig(holder), g = src.geometry, n = g.attributes.position.count, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, nb = src.skeleton.bones.length;
-  const W = Math.min(n, 2048), rows = Math.ceil(n / W), H = FRAMES * rows * 2 * CLIPS.length, data = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, C = new Float32Array(nb * 16), M = new THREE.Matrix4(), T = new THREE.Matrix4(), hand = [], h = new THREE.Vector3();
+  const W = Math.min(n, 2048), rows = Math.ceil(n / W), H = FRAMES * rows * 2 * CLIPS.length, data = new Uint16Array(W * H * 4), C = new Float32Array(nb * 16), M = new THREE.Matrix4(), T = new THREE.Matrix4(), hand = [], h = new THREE.Vector3();
   const unit = new THREE.Vector3().setFromMatrixScale(rig.bones.Hips.o.parent.matrixWorld).y;
+  // everything the inner loop needs, laid out flat once: a slow phone does this 96 times for ten figures before the title shows
+  const pos = new Float64Array(n * 3), nor = new Float64Array(n * 3), to = new Uint32Array(n), bone = new Uint16Array(n * 4), wt = new Float64Array(n * 4), out = new Float32Array(n * 6), bits = new Uint32Array(out.buffer); let m = 0;
+  for (let i = 0; i < n; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); nor[i * 3] = N.getX(i); nor[i * 3 + 1] = N.getY(i); nor[i * 3 + 2] = N.getZ(i); for (let j = 0; j < 4; j++) { const w = SW.getComponent(i, j); if (w) { bone[m] = SI.getComponent(i, j) * 16; wt[m++] = w; } } to[i] = m; }
   for (let c = 0; c < CLIPS.length; c++) {
     const move = MOVES[CLIPS[c]], track = new Float32Array(FRAMES * 3); hand.push(track);
     for (let f = 0; f < FRAMES; f++) {
-      if (f % 8 === 0) await rest();
+      if (f % 16 === 0) await rest();
       move(rig, f / FRAMES, variant, unit); holder.updateMatrixWorld(true); src.skeleton.update(); const bm = src.skeleton.boneMatrices;
       (rig.bones.RightHandMiddle1 || rig.bones.RightHand).o.getWorldPosition(h).toArray(track, f * 3);
       T.multiplyMatrices(src.matrixWorld, src.bindMatrixInverse); for (let b = 0; b < nb; b++) M.fromArray(bm, b * 16).premultiply(T).multiply(src.bindMatrix).toArray(C, b * 16);
       const base = ((c * 2 * FRAMES + f) * rows) * W * 4, back = FRAMES * rows * W * 4;
-      for (let i = 0; i < n; i++) {
-        const at = base + i * 4, x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = N.getX(i), b = N.getY(i), d = N.getZ(i); let X = 0, Y = 0, Z = 0, A = 0, B = 0, D = 0;
-        for (let j = 0; j < 4; j++) { const w = SW.getComponent(i, j); if (!w) continue; const o = SI.getComponent(i, j) * 16; X += w * (C[o] * x + C[o + 4] * y + C[o + 8] * z + C[o + 12]); Y += w * (C[o + 1] * x + C[o + 5] * y + C[o + 9] * z + C[o + 13]); Z += w * (C[o + 2] * x + C[o + 6] * y + C[o + 10] * z + C[o + 14]); A += w * (C[o] * a + C[o + 4] * b + C[o + 8] * d); B += w * (C[o + 1] * a + C[o + 5] * b + C[o + 9] * d); D += w * (C[o + 2] * a + C[o + 6] * b + C[o + 10] * d); }
-        const l = Math.hypot(A, B, D) || 1; data[at] = half(X); data[at + 1] = half(Y); data[at + 2] = half(Z); data[back + at] = half(A / l); data[back + at + 1] = half(B / l); data[back + at + 2] = half(D / l);
+      for (let i = 0, q = 0, k = 0; i < n; i++) {
+        const x = pos[k], y = pos[k + 1], z = pos[k + 2], a = nor[k], b = nor[k + 1], d = nor[k + 2]; k += 3; let X = 0, Y = 0, Z = 0, A = 0, B = 0, D = 0;
+        for (const e = to[i]; q < e; q++) { const w = wt[q], o = bone[q], c0 = C[o], c1 = C[o + 1], c2 = C[o + 2], c4 = C[o + 4], c5 = C[o + 5], c6 = C[o + 6], c8 = C[o + 8], c9 = C[o + 9], c10 = C[o + 10]; X += w * (c0 * x + c4 * y + c8 * z + C[o + 12]); Y += w * (c1 * x + c5 * y + c9 * z + C[o + 13]); Z += w * (c2 * x + c6 * y + c10 * z + C[o + 14]); A += w * (c0 * a + c4 * b + c8 * d); B += w * (c1 * a + c5 * b + c9 * d); D += w * (c2 * a + c6 * b + c10 * d); }
+        const l = Math.sqrt(A * A + B * B + D * D) || 1, t = i * 6; out[t] = X; out[t + 1] = Y; out[t + 2] = Z; out[t + 3] = A / l; out[t + 4] = B / l; out[t + 5] = D / l;
       }
+      for (let i = 0, t = 0, p = base, r = base + back; i < n; i++, p += 4, r += 4) for (let j = 0; j < 3; j++, t++) { const u = bits[t], v = bits[t + 3], e = u >>> 23, g = v >>> 23; data[p + j] = HALF[e] + ((u & 0x7fffff) >> SHIFT[e]); data[r + j] = HALF[g] + ((v & 0x7fffff) >> SHIFT[g]); if (j === 2) t += 3; }
     }
   }
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType); tex.needsUpdate = true;

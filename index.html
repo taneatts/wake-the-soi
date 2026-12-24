@@ -18,6 +18,18 @@
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="modulepreload" href="vendor/three/three.core.js">
+<link rel="modulepreload" href="vendor/three/addons/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/three/addons/utils/SkeletonUtils.js">
+<link rel="modulepreload" href="vendor/three/addons/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="main.js">
+<link rel="modulepreload" href="street.js">
+<link rel="modulepreload" href="people.js">
+<link rel="modulepreload" href="player.js">
+<link rel="modulepreload" href="music.js">
+<script>/* the models start coming down before the code has arrived */ window.glb = {}; for (const n of 'student office grandma traveller kid vendor builder teen uncle girl house0 house1 house2 pole lantern auntie iceman rider grandpa dog bamboo handbell khaen tuktuk plant noodlestall icecart taxistand speakers table stool caddy cat sleepdog fruitcart garland balloons temple carousel soundtruck gamestall cabin'.split(' ')) { const p = fetch('models/' + n + '.glb', { priority: 'low' }); p.catch(() => {}); glb[n] = p; }</script>
 <script>addEventListener('error', () => { if (document.body && !document.body.classList.contains('ready')) document.getElementById('sorry').hidden = false; }, true);</script>
 </head>
 <body>
