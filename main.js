@@ -1,6 +1,6 @@
 // Wake the Soi: the story, and everything that joins the parts together.
 import * as THREE from 'three';
-import { Street, Glows, at, heading, facing, toLane, fetchModel, solid, GATE } from './street.js';
+import { Street, Glows, at, heading, facing, toLane, fetchModel, ahead, solid, GATE } from './street.js';
 import { TYPES, record, Kind, Neighbour, Procession, SLOTS, RING } from './people.js';
 import { Player } from './player.js';
 import { Music } from './music.js';
@@ -36,7 +36,7 @@ async function people() {
 /* ---------- loading ---------- */
 let got = 0; const ALL = 24 + 5 + TYPES.length + 1, step = () => { got++; $('bar').style.transform = `scaleX(${clamp(got / ALL)})`; };
 async function load() {
-  const t0 = performance.now(); await Promise.race([document.fonts.load('84px Pattaya', 'Temple Fair'), nap(1500)]); /* the gate's sign is painted with it */ street = new Street(scene, { lamps: light ? 8 : 16 }); glows = new Glows(460); scene.add(glows.mesh);
+  const t0 = performance.now(); ahead(['house0', 'house1', 'house2', 'pole', 'lantern', 'auntie', 'iceman', 'rider', 'grandpa', 'dog', 'bamboo', 'handbell', 'khaen', ...TYPES]); await Promise.race([document.fonts.load('84px Pattaya', 'Temple Fair'), nap(1500)]); /* the gate's sign is painted with it */ street = new Street(scene, { lamps: light ? 8 : 16 }); glows = new Glows(460); scene.add(glows.mesh);
   const S = ['house0', 'house1', 'house2', 'pole', 'lantern', 'tuktuk', 'plant', 'noodlestall', 'icecart', 'taxistand', 'speakers', 'table', 'stool', 'caddy', 'cat', 'sleepdog', 'fruitcart', 'garland', 'balloons', 'temple', 'carousel', 'soundtruck', 'gamestall', 'cabin'];
   street.reach = light ? 38 : 62; street.sparse = light; await street.load(S, step); street.build(); street.furnish(); street.fair(); const R = street.ready;
   for (const t of STOPS) { const it = R[t.stall]; if (it) street.many(it, [{ s: t.ss, u: t.side * t.su, y: .12, ry: toLane(t.ss, t.side) }], .85); // and an unlit paper lantern on a post beside each
@@ -66,13 +66,13 @@ function raise() {
   const n = crowd.count + playing; let when = ctx.currentTime + 1.0; if (music.playing) { const s = Math.ceil((when - music.anchor.t) / music.six / 8 + music.anchor.step / 8) * 8; when = music.time(s); } music.hiu(when, Math.min(10, 2 + n / 2), clamp(.45 + n / 40)); answered++; setTimeout(() => { shout = 1; }, (when - ctx.currentTime) * 1000); if (answered === 1) say('Ho ... hiu! That is how a procession answers.', 'โห่ ... ฮิ้ว! ขบวนแห่เขาตอบกันแบบนี้', 5);
 }
 function wake(t) {
-  t.want = 1; music.flame(1); playing++; say(...t.got, 6.5); const i = STOPS.indexOf(t); if (!music.playing) music.start(); music.quiet([.6, .4, .25, .15][Math.min(3, playing - 1)]);
+  t.want = 1; music.flame(1); playing++; say(...t.got, 6.5); player.glance(five[t.who.at(-1)], 3.3, .14, t === STOPS[1] && !player.looked ? [t.side * 2.75, 3.6] : undefined); /* whoever has not looked round yet is shown who is walking behind */ const i = STOPS.indexOf(t); if (!music.playing) music.start(); music.quiet([.6, .4, .25, .15][Math.min(3, playing - 1)]);
   const go = () => { for (const n of t.who) five[n].want = 1; music.on[t.on] = 1; if (t.on === 'bass') music.on.bark = 1; t.joinAt = beat + (i === 3 ? 12 : 8); }; if (t.on === 'bass') { music.bark(ctx.currentTime + .25); music.bark(ctx.currentTime + .5); music.bark(ctx.currentTime + 1.1); setTimeout(go, 1300); five.dog.want = 1; } else setTimeout(go, 700);
   for (const p of street.panes) if (Math.abs(p.s - t.s) < 5 && Math.random() < .55) setTimeout(() => { p.want = 1; }, 1500 + Math.random() * 4000);
 }
 function switchOn() { // the end: the power comes back
-  if (act !== 'gate' || T - gateAt < 1.8) return; /* first the silence */ act = 'party'; music.roll(ctx.currentTime, 1.6); say('', '', .1); setTimeout(() => { music.breaker(); power = .001; music.hiu(ctx.currentTime + .5, 10, 1); shout = 2.6; for (let i = 0; i < 5; i++) setTimeout(() => rocket(), 900 + i * 650); }, 1600);
-  setTimeout(() => { Object.assign(music.on, { bamboo: 1, bell: 1, bark: 1, bass: 1, tune: 1, fair: 1 }); music.haltAt = null; music.bpm = 118; music.start(); party = 1; player.limit = GATE + 25; player.free = true; player.partyAt = T; player.danceAt = 0; say('The whole soi is awake. Join the circle.', 'ทั้งซอยตื่นแล้ว ไปรำวงกัน', 7); }, 3600);
+  if (act !== 'gate') return; if (T - gateAt < 1.8) { early = 1; return; } /* first the silence; a lantern raised too soon still counts */ act = 'party'; music.roll(ctx.currentTime, 1.6); say('', '', .1); setTimeout(() => { music.breaker(); power = .001; music.hiu(ctx.currentTime + .5, 10, 1); shout = 2.6; for (let i = 0; i < 5; i++) setTimeout(() => rocket(), 900 + i * 650); }, 1600);
+  setTimeout(() => { Object.assign(music.on, { bamboo: 1, bell: 1, bark: 1, bass: 1, tune: 1, fair: 1 }); music.haltAt = null; music.bpm = 118; music.start(); party = 1; player.limit = GATE + 25; player.free = true; player.drift = true; player.partyAt = T; player.danceAt = 0; say('The whole soi is awake. Join the circle.', 'ทั้งซอยตื่นแล้ว ไปรำวงกัน', 7); }, 3600);
 }
 
 /* ---------- sparks, fireflies, fireworks: all of them are little glows ---------- */
@@ -110,10 +110,10 @@ function apart(dt) {
 }
 
 /* ---------- one moment ---------- */
-let hintAt = 0, gateAt = 0; const heard = {};
+let hintAt = 0, gateAt = 0, early = 0; const heard = {};
 function tick(dt) {
   T += dt; if (music?.playing) beat = music.beat() + (tick.off || 0); else beat += dt * 1.8 * (playing ? .5 : .25); if (player.auto && act !== 'title') lead(dt); if (act === 'title') { player.dir = Math.sin(T * .12) * .1; player.pitch = .03; } player.update(dt, T); head = Math.max(head, Math.min(player.s, act === 'party' ? 999 : GATE)); shout = Math.max(0, shout - dt * 1.25);
-  if (act === 'walk') { const st = STOPS.find(t => !t.want && player.s > t.s - 4.6); if (st && !st.asked) { st.asked = 1; say(...st.ask, 9); } if (st && player.s > st.s + 3.4) wake(st); if (player.s > GATE - 7 && playing === 4) { act = 'gate'; gateAt = T; music.stopAt(true); say('The fair is dark too. Everyone is looking at you.', 'งานวัดก็มืดเหมือนกัน ทุกคนมองมาที่เธอ', 12); hintAt = T + 9; } } if (act === 'gate' && T > hintAt) { hintAt = T + 14; say('Raise your lantern, as high as you can.', 'ชูโคมให้สูงที่สุดเลย', 10); }
+  if (act === 'walk') { const st = STOPS.find(t => !t.want && player.s > t.s - 4.6); if (st && !st.asked) { st.asked = 1; say(...st.ask, 9); if (player.cam.aspect < 1.2) player.glance(five[st.who.at(-1)], 1.5, .55); /* a narrow screen does not show the roadside */ } if (st && player.s > st.s + 3.4) wake(st); if (player.s > GATE - 7 && playing === 4) { act = 'gate'; gateAt = T; music.stopAt(true); say('The fair is dark too. Everyone is looking at you.', 'งานวัดก็มืดเหมือนกัน ทุกคนมองมาที่เธอ', 12); hintAt = T + 9; } } if (act === 'gate' && early && T - gateAt >= 1.8) switchOn(); if (act === 'gate' && T > hintAt) { hintAt = T + 14; say('Raise your lantern, as high as you can.', 'ชูโคมให้สูงที่สุดเลย', 10); }
   if (power > 0 && power < 1) power = Math.min(1, power + dt / 7); if (act === 'party' && party && T > (tick.fw || 0)) { tick.fw = T + 3.2 + Math.random() * 3; rocket(); } if (act === 'party' && player.partyAt && T - player.partyAt > 34) document.body.classList.add('over');
   if (party && !player.danceAt && (player.s > GATE + 2.5 || T - player.partyAt > 14)) player.danceAt = T; /* they follow you through the gate, then make the circle */ const dance = player.danceAt ? 1 : 0; player.dim = dance * .42 * clamp((T - player.danceAt) / 5); if (dance && Math.floor(beat / 16) !== tick.call) { if (tick.call !== undefined) { shout = .8; music.hiu(music.time(Math.ceil(music.step / 4) * 4), 10, .6); } tick.call = Math.floor(beat / 16); }
   // neighbours
