@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wake the Soi</title>
+<meta name="description" content="The power is out. Carry one lantern down a dark Thai street, wake the neighbours, and a whole procession falls in behind you. Walk it on a computer, a phone or a headset.">
+<meta name="theme-color" content="#0b0f2a">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://taneatts.github.io/wake-the-soi/">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Wake the Soi">
+<meta property="og:description" content="One lantern, one dark Thai street, and everyone you wake falls in behind you.">
+<meta property="og:image" content="https://taneatts.github.io/wake-the-soi/cover.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f2a'/%3E%3Cpath d='M16 3v4M12 7h8M12 23h8M16 23v5' stroke='%23ffe9c2' stroke-width='2' stroke-linecap='round'/%3E%3Crect x='8' y='8' width='16' height='14' rx='5' fill='%23ffae4d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script>addEventListener('error', () => { if (document.body && !document.body.classList.contains('ready')) document.getElementById('sorry').hidden = false; }, true);</script>
+</head>
+<body>
+<div id="view" aria-hidden="true"></div>
+<main id="title">
+  <h1>Wake the Soi</h1>
+  <p class="th" lang="th">ปลุกซอย</p>
+  <p class="pitch">The power is out. Carry one lantern down the street, and see who follows.</p>
+  <div class="load" role="progressbar" aria-label="Loading"><i id="bar"></i></div>
+  <div class="go">
+    <button id="start">Light the lantern</button>
+    <button id="vr" class="two">Enter VR</button>
+    <button id="auto" class="plain">Walk it for me</button>
+  </div>
+  <p class="ear">Best with headphones. The music is behind you.</p>
+  <p id="sorry" hidden>The street could not be loaded. Please check the connection and reload the page.</p>
+</main>
+<div id="say" aria-live="polite"><p id="en"></p><p id="th" lang="th"></p></div>
+<div id="how"><span data-k="walk"><b>W</b> walk</span><span data-k="look"><b>drag</b> look around</span><span data-k="raise"><b>Space</b> raise the lantern</span></div>
+<button id="walk" class="pad">Walk</button>
+<button id="raise" class="pad">Raise</button>
+<button id="mute" aria-pressed="false" aria-label="Sound off"></button>
+<button id="back">Enter VR</button>
+<button id="again">Walk again</button>
+<script type="module" src="main.js"></script>
+</body>
+</html>
